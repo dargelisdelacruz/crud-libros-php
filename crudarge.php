@@ -4,107 +4,9 @@ declare(strict_types=1);
 ini_set('display_errors', '1');
 error_reporting(E_ALL);
 
-const DB_SERVER = '127.0.0.1';
-const DB_USER = 'root';
-const DB_PASSWORD = '';
-const DB_NAME = 'crud_libros';
+include_once("includes/db.php");
+include_once("includes/funciones.php");
 
-function db(): PDO {
-    static $pdo = null;
-    if ($pdo) return $pdo;
-
-    $dsn = 'mysql:host='.DB_SERVER.';dbname='.DB_NAME.';charset=utf8mb4';
-    $pdo = new PDO($dsn, DB_USER, DB_PASSWORD, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-    return $pdo;
-}
-
-function getAllBooks(): array {
-    $sql = "SELECT * FROM libros ORDER BY id DESC";
-    return db()->query($sql)->fetchAll();
-}
-
-function getBookById(int $id): ?array {
-    $stmt = db()->prepare("SELECT * FROM libros WHERE id = :id");
-    $stmt->bindValue(':id',$id,PDO::PARAM_INT);
-    $stmt->execute();
-    return $stmt->fetch() ?: null;
-}
-
-
-if ($_POST) {
-
-    $action = $_POST['action'] ?? null;
-
-    switch($action){
-
-        case 'store':
-            if(empty($_POST['titulo']) || empty($_POST['autor'])){
-                die("Todos los campos son obligatorios");
-            }
-
-            $stmt = db()->prepare("
-                INSERT INTO libros (titulo, autor, anio, genero, editorial, status)
-                VALUES (:titulo, :autor, :anio, :genero, :editorial, :status)
-            ");
-
-            $stmt->execute([
-                ':titulo' => $_POST['titulo'],
-                ':autor' => $_POST['autor'],
-                ':anio' => $_POST['anio'],
-                ':genero' => $_POST['genero'],
-                ':editorial' => $_POST['editorial'],
-                ':status' => $_POST['status']
-            ]);
-
-            header("Location: crud_libros.php");
-            exit;
-
-        case 'edit':
-
-            $stmt = db()->prepare("
-                UPDATE libros SET
-                titulo=:titulo,
-                autor=:autor,
-                anio=:anio,
-                genero=:genero,
-                editorial=:editorial,
-                status=:status
-                WHERE id=:id
-            ");
-
-            $stmt->execute([
-                ':titulo' => $_POST['titulo'],
-                ':autor' => $_POST['autor'],
-                ':anio' => $_POST['anio'],
-                ':genero' => $_POST['genero'],
-                ':editorial' => $_POST['editorial'],
-                ':status' => $_POST['status'],
-                ':id' => $_POST['id']
-            ]);
-
-            header("Location: crud_libros.php");
-            exit;
-
-        case 'delete':
-
-            $stmt = db()->prepare("DELETE FROM libros WHERE id=:id");
-            $stmt->execute([':id'=>$_POST['id']]);
-
-            header("Location: crud_libros.php");
-            exit;
-    }
-}
-
-
-$book = null;
-if(isset($_GET['action']) && $_GET['action']==='edit'){
-    $book = getBookById((int)$_GET['id']);
-}
-
-$books = getAllBooks();
 ?>
 
 <!doctype html>
@@ -135,8 +37,8 @@ class="w-full border p-2 rounded">
 value="<?= $book['autor'] ?? '' ?>"
 class="w-full border p-2 rounded">
 
-<input type="number" name="anio" placeholder="Año"
-value="<?= $book['anio'] ?? '' ?>"
+<input type="number" name="year" placeholder="Año"
+value="<?= $book['year'] ?? '' ?>"
 class="w-full border p-2 rounded">
 
 <input type="text" name="genero" placeholder="Género"
@@ -164,7 +66,7 @@ class="w-full border p-2 rounded">
 <tr>
 <th class="p-3">Título</th>
 <th>Autor</th>
-<th>Año</th>
+<th>year</th>
 <th>Género</th>
 <th>Editorial</th>
 <th>Estado</th>
@@ -177,7 +79,7 @@ class="w-full border p-2 rounded">
 <tr class="border-t">
 <td class="p-3"><?= htmlspecialchars($b['titulo']) ?></td>
 <td><?= htmlspecialchars($b['autor']) ?></td>
-<td><?= $b['anio'] ?></td>
+<td><?= $b['year'] ?></td>
 <td><?= htmlspecialchars($b['genero']) ?></td>
 <td><?= htmlspecialchars($b['editorial']) ?></td>
 <td><?= $b['status'] ? 'Disponible':'No disponible' ?></td>
